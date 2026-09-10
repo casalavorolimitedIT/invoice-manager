@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { createActionClient } from "@/lib/supabase/action";
-import { guestSchemaWithSpaCheck, normalizeGuestSpaFields } from "@/lib/types/invoice";
+import {
+  guestSchemaWithSpaCheck,
+  normalizeGuestSourceFields,
+  normalizeGuestSpaFields,
+} from "@/lib/types/invoice";
 
 export async function POST(request: Request) {
   const supabase = await createActionClient();
@@ -23,7 +27,7 @@ export async function POST(request: Request) {
   }
 
   const { error } = await supabase.from("guests").insert({
-    ...normalizeGuestSpaFields(result.data),
+    ...normalizeGuestSourceFields(normalizeGuestSpaFields(result.data)),
     user_id: user.id,
   });
 

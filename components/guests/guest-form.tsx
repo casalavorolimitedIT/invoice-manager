@@ -8,8 +8,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { appToast } from "@/lib/toast";
 import {
+  addGuestSourceIssue,
   addGuestSpaDeclarationIssue,
   guestSchema,
+  normalizeGuestSourceFields,
   guestSpaHealthConditionLabel,
   normalizeGuestSpaFields,
   GUEST_SPA_HEALTH_CONDITIONS,
@@ -18,6 +20,11 @@ import {
   type GuestWithImageUrl,
   type PublicGuestFormBusinessUnit,
 } from "@/lib/types/invoice";
+import {
+  getGuestSourceChannel,
+  GUEST_SOURCE_CHANNELS,
+  GUEST_SOURCE_OTHER_VALUE,
+} from "@/lib/guest-sources";
 import { buildGuestIdentificationImagePath, GUEST_IDENTIFICATION_BUCKET, uploadCompressedImageToSupabase } from "@/lib/upload/images";
 import { BusinessUnitCombobox } from "@/components/custom/business-unit-combobox";
 import { ImageUpload } from "@/components/custom/image-upload";
@@ -58,6 +65,8 @@ type GuestFormValues = {
   identification_number?: string;
   identification_image_path?: string;
   emergency_contact: string;
+  source_channel: string;
+  source_detail?: string;
   is_spa_service: boolean;
   spa_health_conditions: string[];
   spa_health_notes?: string;
@@ -96,6 +105,8 @@ function buildDraftValues(values: GuestFormValues): GuestFormValues {
     identification_number: values.identification_number ?? "",
     identification_image_path: values.identification_image_path ?? "",
     emergency_contact: values.emergency_contact,
+    source_channel: values.source_channel,
+    source_detail: values.source_detail ?? "",
     is_spa_service: values.is_spa_service,
     spa_health_conditions: values.spa_health_conditions ?? [],
     spa_health_notes: values.spa_health_notes ?? "",
@@ -106,10 +117,12 @@ function buildDraftValues(values: GuestFormValues): GuestFormValues {
 
 function buildPayload(values: GuestFormValues, uploadedPath?: string) {
   const entries = Object.entries(
-    normalizeGuestSpaFields({
-      ...values,
-      identification_image_path: uploadedPath ?? values.identification_image_path,
-    })
+    normalizeGuestSourceFields(
+      normalizeGuestSpaFields({
+        ...values,
+        identification_image_path: uploadedPath ?? values.identification_image_path,
+      })
+    )
   ).filter(([, value]) => value !== undefined && value !== null && value !== "");
 
   return Object.fromEntries(entries);
@@ -150,6 +163,7 @@ export function GuestForm({
     identification_image_path: z.string().optional(),
   }).superRefine((values, ctx) => {
     addGuestSpaDeclarationIssue(values, ctx);
+    addGuestSourceIssue(values, ctx);
 
     if (!values.identification_image_path && !imageFile) {
       ctx.addIssue({
@@ -190,6 +204,8 @@ export function GuestForm({
       identification_number: defaultValues?.identification_number ?? "",
       identification_image_path: defaultValues?.identification_image_path ?? "",
       emergency_contact: defaultValues?.emergency_contact ?? "",
+      source_channel: defaultValues?.source_channel ?? "",
+      source_detail: defaultValues?.source_detail ?? "",
       is_spa_service: defaultValues?.is_spa_service ?? false,
       spa_health_conditions: defaultValues?.spa_health_conditions ?? [],
       spa_health_notes: defaultValues?.spa_health_notes ?? "",
@@ -205,6 +221,64 @@ export function GuestForm({
     [watchedSpaHealthConditions]
   );
   const [customCondition, setCustomCondition] = useState("");
+
+  const sourceChannelValue = useWatch({ control, name: "source_channel" }) ?? "";
+  const sourceDetailValue = useWatch({ control, name: "source_detail" }) ?? "";
+  const sourceChannel = getGuestSourceChannel(sourceChannelValue);
+  // Memoized so the fallback object stays referentially stable — otherwise the
+  // memo and effect below rerun on every render.
+  const sourceDetailConfig = useMemo(
+    () => sourceChannel?.detail ?? { kind: "none" as const },
+    [sourceChannel]
+  );
+  const [isSourceDetailOther, setIsSourceDetailOther] = useState(false);
+
+  const sourceChannelItems = useMemo(
+    () => GUEST_SOURCE_CHANNELS.map(({ value, label }) => ({ value, label })),
+    []
+  );
+
+  const sourceDetailItems = useMemo(() => {
+    if (sourceDetailConfig.kind !== "select") return [];
+
+    const items = sourceDetailConfig.options.map(({ value, label }) => ({ value, label }));
+    return sourceDetailConfig.allowOther
+      ? [...items, { value: GUEST_SOURCE_OTHER_VALUE, label: "Other" }]
+      : items;
+  }, [sourceDetailConfig]);
+
+  // A restored draft can hold a detail that is not one of the presets — that
+  // only happens when it was typed into the "Other" field, so reopen it.
+  useEffect(() => {
+    if (sourceDetailConfig.kind !== "select") {
+      setIsSourceDetailOther(false);
+      return;
+    }
+
+    const isPreset = sourceDetailConfig.options.some(
+      (option) => option.value === sourceDetailValue
+    );
+
+    if (sourceDetailValue && !isPreset) {
+      setIsSourceDetailOther(true);
+    }
+  }, [sourceDetailConfig, sourceDetailValue]);
+
+  function handleSourceChannelChange(value: string) {
+    setValue("source_channel", value, { shouldDirty: true, shouldValidate: true });
+    setValue("source_detail", "", { shouldDirty: true, shouldValidate: true });
+    setIsSourceDetailOther(false);
+  }
+
+  function handleSourceDetailSelect(value: string) {
+    const isOther = value === GUEST_SOURCE_OTHER_VALUE;
+
+    setIsSourceDetailOther(isOther);
+    setValue("source_detail", isOther ? "" : value, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  }
 
   const presetConditionValues = useMemo(
     () => new Set<string>(GUEST_SPA_HEALTH_CONDITIONS.map((condition) => condition.value)),
@@ -333,6 +407,8 @@ export function GuestForm({
         identification_image_path:
           parsedDraft.identification_image_path ?? defaultValues?.identification_image_path ?? "",
         emergency_contact: parsedDraft.emergency_contact ?? defaultValues?.emergency_contact ?? "",
+        source_channel: parsedDraft.source_channel ?? defaultValues?.source_channel ?? "",
+        source_detail: parsedDraft.source_detail ?? defaultValues?.source_detail ?? "",
         is_spa_service: parsedDraft.is_spa_service ?? defaultValues?.is_spa_service ?? false,
         spa_health_conditions:
           parsedDraft.spa_health_conditions ?? defaultValues?.spa_health_conditions ?? [],
@@ -362,6 +438,8 @@ export function GuestForm({
     defaultValues?.phone_number,
     defaultValues?.spa_health_conditions,
     defaultValues?.spa_health_notes,
+    defaultValues?.source_channel,
+    defaultValues?.source_detail,
     draftStorageKey,
     initialBusinessUnitId,
     publicBusinessUnit?.id,
@@ -511,6 +589,8 @@ export function GuestForm({
           identification_number: "",
           identification_image_path: "",
           emergency_contact: "",
+          source_channel: "",
+          source_detail: "",
           is_spa_service: isSpaBusinessUnit,
           spa_health_conditions: [],
           spa_health_notes: "",
@@ -650,6 +730,110 @@ export function GuestForm({
             <Input id="emergency_contact" {...register("emergency_contact")} />
             {errors.emergency_contact ? <p className="text-[11px] text-destructive">{errors.emergency_contact.message}</p> : null}
           </div>
+        </CardContent>
+      </div>
+
+      <div className="py-5 border-b border-muted">
+        <CardHeader>
+          <CardTitle>How They Found Us</CardTitle>
+          <CardDescription>
+            Record where this guest came from so you can see which channels bring people in.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-5 sm:grid-cols-2 mt-5">
+          <div className="space-y-2">
+            <Label htmlFor="source_channel">Source *</Label>
+            <Controller
+              control={control}
+              name="source_channel"
+              render={({ field }) => (
+                <Select
+                  value={field.value ?? ""}
+                  onValueChange={(value: string) => handleSourceChannelChange(value || "")}
+                  items={sourceChannelItems}
+                >
+                  <SelectTrigger id="source_channel" className="h-12! w-full">
+                    <SelectValue placeholder="Select a source" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {sourceChannelItems.map((option) => (
+                      <SelectItem key={option.value} value={option.value} label={option.label}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+            {sourceChannel?.description ? (
+              <p className="text-[11px] text-muted-foreground">{sourceChannel.description}</p>
+            ) : null}
+            {errors.source_channel ? (
+              <p className="text-[11px] text-destructive">{errors.source_channel.message}</p>
+            ) : null}
+          </div>
+
+          {/* The detail field is described by the channel itself, so a new
+              channel in lib/guest-sources.ts renders here with no changes. */}
+          {sourceDetailConfig.kind === "text" ? (
+            <div className="space-y-2">
+              <Label htmlFor="source_detail">
+                {sourceDetailConfig.label}
+                {sourceDetailConfig.required ? " *" : ""}
+              </Label>
+              <Input
+                id="source_detail"
+                placeholder={sourceDetailConfig.placeholder}
+                {...register("source_detail")}
+              />
+              {errors.source_detail ? (
+                <p className="text-[11px] text-destructive">{errors.source_detail.message}</p>
+              ) : null}
+            </div>
+          ) : null}
+
+          {sourceDetailConfig.kind === "select" ? (
+            <div className="space-y-2">
+              <Label htmlFor="source_detail_select">
+                {sourceDetailConfig.label}
+                {sourceDetailConfig.required ? " *" : ""}
+              </Label>
+              <Select
+                value={
+                  isSourceDetailOther
+                    ? GUEST_SOURCE_OTHER_VALUE
+                    : sourceDetailItems.some((item) => item.value === sourceDetailValue)
+                      ? sourceDetailValue
+                      : ""
+                }
+                onValueChange={(value: string) => handleSourceDetailSelect(value || "")}
+                items={sourceDetailItems}
+              >
+                <SelectTrigger id="source_detail_select" className="h-12! w-full">
+                  <SelectValue placeholder={sourceDetailConfig.placeholder} />
+                </SelectTrigger>
+                <SelectContent>
+                  {sourceDetailItems.map((option) => (
+                    <SelectItem key={option.value} value={option.value} label={option.label}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {isSourceDetailOther ? (
+                <Input
+                  id="source_detail"
+                  className="mt-2"
+                  placeholder={sourceDetailConfig.otherPlaceholder}
+                  aria-label={sourceDetailConfig.otherLabel ?? sourceDetailConfig.label}
+                  {...register("source_detail")}
+                />
+              ) : null}
+              {errors.source_detail ? (
+                <p className="text-[11px] text-destructive">{errors.source_detail.message}</p>
+              ) : null}
+            </div>
+          ) : null}
         </CardContent>
       </div>
 

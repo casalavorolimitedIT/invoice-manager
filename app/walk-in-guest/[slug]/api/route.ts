@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { addGuestSpaDeclarationIssue, guestSchema } from "@/lib/types/invoice";
+import {
+  addGuestSourceIssue,
+  addGuestSpaDeclarationIssue,
+  guestSchema,
+  normalizeGuestSourceFields,
+} from "@/lib/types/invoice";
 import { createActionClient } from "@/lib/supabase/action";
 
 const publicGuestSchema = guestSchema
@@ -9,7 +14,8 @@ const publicGuestSchema = guestSchema
     // email is optional on the public walk-in form (nullable in DB)
     email: z.string().email("Enter a valid email address").optional(),
   })
-  .superRefine(addGuestSpaDeclarationIssue);
+  .superRefine(addGuestSpaDeclarationIssue)
+  .superRefine(addGuestSourceIssue);
 
 export async function POST(
   request: Request,
@@ -29,7 +35,7 @@ export async function POST(
 
   // Spa fields are normalized inside submit_public_guest: only the database
   // knows whether this business unit forces every submission to be a spa guest.
-  const payload = result.data;
+  const payload = normalizeGuestSourceFields(result.data);
   const { error } = await supabase.rpc("submit_public_guest", {
     p_slug: slug,
     p_first_name: payload.first_name,
@@ -48,6 +54,8 @@ export async function POST(
     p_is_spa_service: payload.is_spa_service,
     p_spa_health_conditions: payload.spa_health_conditions,
     p_spa_health_notes: payload.spa_health_notes ?? null,
+    p_source_channel: payload.source_channel,
+    p_source_detail: payload.source_detail ?? null,
   });
 
   if (error) {

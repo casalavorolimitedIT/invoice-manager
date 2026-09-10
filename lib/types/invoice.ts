@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getGuestSourceChannel, isGuestSourceDetailRequired } from "@/lib/guest-sources";
 
 export const PAYMENT_TERMS_OPTIONS = [
   { value: "Due on Receipt", label: "Due on Receipt" },
@@ -198,6 +199,12 @@ export const guestSchema = z.object({
     z.string({ error: "Identification image is required" })
   ),
   emergency_contact: z.string().min(1, "Emergency contact is required"),
+  // Free text rather than an enum: channels live in lib/guest-sources.ts so a
+  // new source never needs a migration.
+  source_channel: z
+    .string({ error: "Select how this guest found us" })
+    .min(1, "Select how this guest found us"),
+  source_detail: optionalString,
   is_spa_service: z.boolean().default(false),
   spa_health_conditions: z.array(z.string().min(1)).max(40).default([]),
   spa_health_notes: optionalString,
@@ -234,7 +241,34 @@ export function normalizeGuestSpaFields<T extends GuestSpaDeclaration>(values: T
   return { ...values, spa_health_conditions: [], spa_health_notes: undefined };
 }
 
-export const guestSchemaWithSpaCheck = guestSchema.superRefine(addGuestSpaDeclarationIssue);
+type GuestSourceSelection = {
+  source_channel?: string;
+  source_detail?: string;
+};
+
+/** A channel whose descriptor marks its detail required must carry one. */
+export function addGuestSourceIssue(values: GuestSourceSelection, ctx: z.RefinementCtx) {
+  if (!isGuestSourceDetailRequired(values.source_channel)) return;
+  if (values.source_detail?.trim()) return;
+
+  ctx.addIssue({
+    code: "custom",
+    path: ["source_detail"],
+    message: "Add the source detail",
+  });
+}
+
+/** Drops a detail left behind after switching to a channel that takes none. */
+export function normalizeGuestSourceFields<T extends GuestSourceSelection>(values: T): T {
+  const channel = getGuestSourceChannel(values.source_channel);
+  if (channel && channel.detail.kind !== "none") return values;
+
+  return { ...values, source_detail: undefined };
+}
+
+export const guestSchemaWithSpaCheck = guestSchema
+  .superRefine(addGuestSpaDeclarationIssue)
+  .superRefine(addGuestSourceIssue);
 
 export type GuestInput = z.infer<typeof guestSchema>;
 

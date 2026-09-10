@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { guestSpaHealthConditionLabel, type GuestWithImageUrl, type BusinessUnit } from "@/lib/types/invoice";
+import { guestSourceChannelLabel, guestSourceDetailLabel } from "@/lib/guest-sources";
 import SmartImage from "@/components/custom/smart-images";
 import {
   Dialog,
@@ -104,6 +105,8 @@ export function GuestDetailsDialog({
               value={guest.identification_type ? identificationLabelMap[guest.identification_type] ?? guest.identification_type : null}
             />
             <DetailRow label="ID Number" value={guest.identification_number} />
+            <DetailRow label="Source" value={guestSourceChannelLabel(guest.source_channel)} />
+            <DetailRow label="Source Detail" value={guestSourceDetailLabel(guest.source_detail)} />
             <div className="rounded-xl border bg-muted/20 p-3 sm:col-span-2">
               <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Spa Service</p>
               {guest.is_spa_service ? (

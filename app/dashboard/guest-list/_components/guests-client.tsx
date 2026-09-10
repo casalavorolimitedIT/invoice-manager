@@ -2,6 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { guestSpaHealthConditionLabel, type BusinessUnit, type GuestWithImageUrl } from "@/lib/types/invoice";
+import {
+  guestSourceChannelLabel,
+  guestSourceDetailLabel,
+  GUEST_SOURCE_FILTER_ITEMS,
+} from "@/lib/guest-sources";
 import { Badge } from "@/components/ui/badge";
 import { SearchInput } from "@/components/custom/search-input";
 import { TablePagination } from "@/components/custom/table-pagination";
@@ -82,6 +87,7 @@ export function GuestsClient({
   const [genderFilter, setGenderFilter] = useState("all");
   const [identificationFilter, setIdentificationFilter] = useState("all");
   const [spaServiceFilter, setSpaServiceFilter] = useState("all");
+  const [sourceFilter, setSourceFilter] = useState("all");
   const [businessUnitFilter, setBusinessUnitFilter] = useState(initialBusinessUnitFilter);
 
   const businessUnitMap = useMemo(
@@ -102,6 +108,7 @@ export function GuestsClient({
     genderFilter !== "all" ||
     identificationFilter !== "all" ||
     spaServiceFilter !== "all" ||
+    sourceFilter !== "all" ||
     businessUnitFilter !== "all";
 
   function clearFilters() {
@@ -110,6 +117,7 @@ export function GuestsClient({
     setGenderFilter("all");
     setIdentificationFilter("all");
     setSpaServiceFilter("all");
+    setSourceFilter("all");
     setBusinessUnitFilter("all");
   }
 
@@ -125,6 +133,7 @@ export function GuestsClient({
       }
       if (spaServiceFilter === "spa" && !guest.is_spa_service) return false;
       if (spaServiceFilter === "non-spa" && guest.is_spa_service) return false;
+      if (sourceFilter !== "all" && (guest.source_channel || "none") !== sourceFilter) return false;
       if (businessUnitFilter !== "all" && guest.business_unit_id !== businessUnitFilter) return false;
 
       if (!query) return true;
@@ -140,6 +149,8 @@ export function GuestsClient({
         guest.is_spa_service ? "spa service" : "",
         ...(guest.spa_health_conditions ?? []).map(guestSpaHealthConditionLabel),
         guest.spa_health_notes,
+        guestSourceChannelLabel(guest.source_channel),
+        guestSourceDetailLabel(guest.source_detail),
         businessUnit?.name,
       ]
         .filter(Boolean)
@@ -148,7 +159,7 @@ export function GuestsClient({
 
       return haystack.includes(query);
     });
-  }, [businessUnitFilter, businessUnitMap, genderFilter, guests, identificationFilter, search, spaServiceFilter]);
+  }, [businessUnitFilter, businessUnitMap, genderFilter, guests, identificationFilter, search, sourceFilter, spaServiceFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredGuests.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages - 1);
@@ -157,7 +168,7 @@ export function GuestsClient({
   return (
     <div className="space-y-4">
       <div className="rounded-xl border bg-card p-4">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_11rem_13rem_11rem_12rem] xl:items-end">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.2fr)_10rem_12rem_10rem_12rem_11rem] xl:items-end">
           <div className="space-y-1.5 lg:bottom-1.5 relative">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Search</p>
             <SearchInput
@@ -206,6 +217,17 @@ export function GuestsClient({
             </Select>
           </div>
           <div className="space-y-1.5">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Source</p>
+            <Select value={sourceFilter} onValueChange={(value: string) => { setPage(0); setSourceFilter(value); }} items={GUEST_SOURCE_FILTER_ITEMS}>
+              <SelectTrigger className="h-11! w-full"><SelectValue placeholder="All sources" /></SelectTrigger>
+              <SelectContent>
+                {GUEST_SOURCE_FILTER_ITEMS.map(({ value, label }) => (
+                  <SelectItem key={value} value={value} label={label}>{label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Business Unit</p>
             <Select value={businessUnitFilter} onValueChange={(value: string) => { setPage(0); setBusinessUnitFilter(value); }} items={businessUnitItems}>
               <SelectTrigger className="h-11! w-full"><SelectValue placeholder="All business units" /></SelectTrigger>
@@ -230,13 +252,14 @@ export function GuestsClient({
 
       {filteredGuests.length > 0 ? (
         <div className="rounded-xl border overflow-x-auto">
-          <table className="w-full min-w-[60rem] text-sm">
+          <table className="w-full min-w-[72rem] text-sm">
             <thead className="bg-muted/50 border-b">
               <tr>
                 <th className="text-left px-4 py-3 font-medium text-muted-foreground">Guest</th>
                 <th className="text-left px-4 py-3 font-medium text-muted-foreground hidden md:table-cell">Contact</th>
                 <th className="text-left px-4 py-3 font-medium text-muted-foreground hidden lg:table-cell">Means of Identification</th>
                 <th className="text-left px-4 py-3 font-medium text-muted-foreground hidden lg:table-cell">Spa Service</th>
+                <th className="text-left px-4 py-3 font-medium text-muted-foreground hidden xl:table-cell">Source</th>
                 <th className="text-left px-4 py-3 font-medium text-muted-foreground hidden xl:table-cell">Business Unit</th>
                 <th className="px-4 py-3" />
               </tr>
@@ -290,6 +313,20 @@ export function GuestsClient({
                       )}
                     </td>
                     <td className="px-4 py-3 hidden xl:table-cell">
+                      {guest.source_channel ? (
+                        <div className="space-y-1">
+                          <Badge variant="outline">{guestSourceChannelLabel(guest.source_channel)}</Badge>
+                          {guest.source_detail ? (
+                            <div className="text-xs text-muted-foreground">
+                              {guestSourceDetailLabel(guest.source_detail)}
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Not recorded</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 hidden xl:table-cell">
                       {businessUnit ? <Badge variant="secondary">{businessUnit.name}</Badge> : null}
                     </td>
                     <td className="px-4 py-3">
@@ -304,7 +341,7 @@ export function GuestsClient({
       ) : (
         <div className="rounded-xl border border-dashed p-12 text-center space-y-3">
           <p className="font-medium text-sm">No guests match your filters</p>
-          <p className="text-xs text-muted-foreground">Try a different business unit, identification type, spa filter, or search term.</p>
+          <p className="text-xs text-muted-foreground">Try a different business unit, identification type, spa filter, source, or search term.</p>
         </div>
       )}
 
