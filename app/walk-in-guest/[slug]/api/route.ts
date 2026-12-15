@@ -56,6 +56,7 @@ export async function POST(
     p_spa_health_notes: payload.spa_health_notes ?? null,
     p_source_channel: payload.source_channel,
     p_source_detail: payload.source_detail ?? null,
+    p_underlying_conditions: payload.underlying_conditions ?? null,
   });
 
   if (error) {

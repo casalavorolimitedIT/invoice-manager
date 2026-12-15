@@ -100,6 +100,9 @@ export function GuestDetailsDialog({
             <DetailRow label="Gender" value={guest.gender ? genderLabelMap[guest.gender] ?? guest.gender : null} />
             <DetailRow label="Nationality" value={guest.nationality} />
             <DetailRow label="Emergency Contact" value={guest.emergency_contact} />
+            {!guest.is_spa_service ? (
+              <DetailRow label="Underlying Conditions" value={guest.underlying_conditions} />
+            ) : null}
             <DetailRow
               label="Means of Identification"
               value={guest.identification_type ? identificationLabelMap[guest.identification_type] ?? guest.identification_type : null}

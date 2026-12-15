@@ -65,6 +65,7 @@ type GuestFormValues = {
   identification_number?: string;
   identification_image_path?: string;
   emergency_contact: string;
+  underlying_conditions?: string;
   source_channel: string;
   source_detail?: string;
   is_spa_service: boolean;
@@ -105,6 +106,7 @@ function buildDraftValues(values: GuestFormValues): GuestFormValues {
     identification_number: values.identification_number ?? "",
     identification_image_path: values.identification_image_path ?? "",
     emergency_contact: values.emergency_contact,
+    underlying_conditions: values.underlying_conditions ?? "",
     source_channel: values.source_channel,
     source_detail: values.source_detail ?? "",
     is_spa_service: values.is_spa_service,
@@ -204,6 +206,7 @@ export function GuestForm({
       identification_number: defaultValues?.identification_number ?? "",
       identification_image_path: defaultValues?.identification_image_path ?? "",
       emergency_contact: defaultValues?.emergency_contact ?? "",
+      underlying_conditions: defaultValues?.underlying_conditions ?? "",
       source_channel: defaultValues?.source_channel ?? "",
       source_detail: defaultValues?.source_detail ?? "",
       is_spa_service: defaultValues?.is_spa_service ?? false,
@@ -407,6 +410,8 @@ export function GuestForm({
         identification_image_path:
           parsedDraft.identification_image_path ?? defaultValues?.identification_image_path ?? "",
         emergency_contact: parsedDraft.emergency_contact ?? defaultValues?.emergency_contact ?? "",
+        underlying_conditions:
+          parsedDraft.underlying_conditions ?? defaultValues?.underlying_conditions ?? "",
         source_channel: parsedDraft.source_channel ?? defaultValues?.source_channel ?? "",
         source_detail: parsedDraft.source_detail ?? defaultValues?.source_detail ?? "",
         is_spa_service: parsedDraft.is_spa_service ?? defaultValues?.is_spa_service ?? false,
@@ -426,6 +431,7 @@ export function GuestForm({
     defaultValues?.business_unit_id,
     defaultValues?.email,
     defaultValues?.emergency_contact,
+    defaultValues?.underlying_conditions,
     defaultValues?.first_name,
     defaultValues?.gender,
     defaultValues?.identification_image_path,
@@ -589,6 +595,7 @@ export function GuestForm({
           identification_number: "",
           identification_image_path: "",
           emergency_contact: "",
+          underlying_conditions: "",
           source_channel: "",
           source_detail: "",
           is_spa_service: isSpaBusinessUnit,
@@ -730,6 +737,20 @@ export function GuestForm({
             <Input id="emergency_contact" {...register("emergency_contact")} />
             {errors.emergency_contact ? <p className="text-[11px] text-destructive">{errors.emergency_contact.message}</p> : null}
           </div>
+          {!showSpaHealthScreening ? (
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="underlying_conditions">Underlying Conditions</Label>
+              <Textarea
+                id="underlying_conditions"
+                rows={3}
+                placeholder="Asthma, diabetes, heart condition, mobility needs... Leave blank if none."
+                {...register("underlying_conditions")}
+              />
+              {errors.underlying_conditions ? (
+                <p className="text-[11px] text-destructive">{errors.underlying_conditions.message}</p>
+              ) : null}
+            </div>
+          ) : null}
         </CardContent>
       </div>
 

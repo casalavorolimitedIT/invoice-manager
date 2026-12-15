@@ -199,6 +199,7 @@ export const guestSchema = z.object({
     z.string({ error: "Identification image is required" })
   ),
   emergency_contact: z.string().min(1, "Emergency contact is required"),
+  underlying_conditions: optionalString,
   // Free text rather than an enum: channels live in lib/guest-sources.ts so a
   // new source never needs a migration.
   source_channel: z
@@ -216,6 +217,7 @@ type GuestSpaDeclaration = {
   is_spa_service?: boolean;
   spa_health_conditions?: string[];
   spa_health_notes?: string;
+  underlying_conditions?: string;
 };
 
 /**
@@ -234,9 +236,13 @@ export function addGuestSpaDeclarationIssue(values: GuestSpaDeclaration, ctx: z.
   });
 }
 
-/** Keeps health answers from lingering on a guest who is not booking a spa service. */
+/**
+ * Keeps health answers from lingering on a guest who is not booking a spa
+ * service. Spa guests get the spa health screening instead of the general
+ * underlying-conditions field, so that one is dropped for them.
+ */
 export function normalizeGuestSpaFields<T extends GuestSpaDeclaration>(values: T): T {
-  if (values.is_spa_service) return values;
+  if (values.is_spa_service) return { ...values, underlying_conditions: undefined };
 
   return { ...values, spa_health_conditions: [], spa_health_notes: undefined };
 }
