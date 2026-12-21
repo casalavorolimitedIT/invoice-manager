@@ -1,3 +1,5 @@
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DataUse } from "@/components/spa-forms/data-use";
@@ -18,15 +20,20 @@ export default async function SpaFormsIndexPage({ params }: { params: Promise<{ 
           <p className="mt-4 max-w-prose leading-relaxed text-muted-foreground">
             Not sure? Ask your aesthetician, or start with the facial consultation.
           </p>
-          <ul className="mt-8 divide-y border-y">
+          <ul className="mt-8 space-y-3">
             {SPA_FORMS.map((form) => (
               <li key={form.type}>
                 <Link
                   href={`/spa-forms/${slug}/${form.type}`}
-                  className="block px-1 py-5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+                  className="group flex items-center gap-4 rounded-lg border border-input p-5 transition-colors outline-none hover:border-primary hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 active:bg-border"
                 >
-                  <span className="block text-xl font-bold text-primary">{form.shortTitle}</span>
-                  <span className="mt-1 block text-muted-foreground">{form.summary}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xl font-bold text-primary">{form.shortTitle}</span>
+                    <span className="mt-1 block text-muted-foreground">{form.summary}</span>
+                  </span>
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-primary transition-colors group-hover:bg-primary group-hover:text-white">
+                    <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} className="size-5" aria-hidden />
+                  </span>
                 </Link>
               </li>
             ))}
