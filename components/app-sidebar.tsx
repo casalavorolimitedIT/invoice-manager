@@ -28,6 +28,7 @@ import {
   Building01Icon,
   Analytics01Icon,
   User02Icon,
+  NoteEditIcon,
 } from "@hugeicons/core-free-icons";
 import Link from "next/link";
 import Image from "next/image";
@@ -56,6 +57,12 @@ const data = {
       title: "Guest List",
       url: "/dashboard/guest-list",
       icon: <HugeiconsIcon icon={User02Icon} strokeWidth={2} />,
+      allowedRoles: ["admin", "staff"] as const,
+    },
+    {
+      title: "Spa Forms",
+      url: "/dashboard/spa-forms",
+      icon: <HugeiconsIcon icon={NoteEditIcon} strokeWidth={2} />,
       allowedRoles: ["admin", "staff"] as const,
     },
     {
