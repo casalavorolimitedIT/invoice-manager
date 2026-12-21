@@ -3,6 +3,9 @@ import type { SpaFormDefinition, SpaFormField, SpaFormReading, SpaFormStep, SpaF
 // Questions and consent wording are transcribed from the printed Selene Spa
 // forms. Bump a form's `version` when changing either.
 
+/** Clients know the spa by this name, whatever its business unit is called. */
+export const SPA_NAME = "Selene Spa";
+
 const GENDERS = ["Female", "Male", "Non-binary", "Prefer not to say"];
 
 function aboutYouStep(options: { treatmentDate: boolean }): SpaFormStep {
@@ -135,7 +138,7 @@ const facialConsultation: SpaFormDefinition = {
   version: 1,
   title: "Client facial consultation and consent form",
   shortTitle: "Facial consultation",
-  summary: "For your first facial, or if your skin or health has changed since your last one.",
+  summary: "For your first facial, or when your skin or health has changed.",
   signAfterConsultation: false,
   steps: [
     aboutYouStep({ treatmentDate: false }),
@@ -281,7 +284,7 @@ const chemicalPeel = treatmentConsentForm({
   type: "chemical-peel",
   title: "Chemical peel treatment informed consent form",
   shortTitle: "Chemical peel",
-  summary: "Before a chemical peel.",
+  summary: "A chemical solution that exfoliates the outer layers of skin.",
   overview: [
     "A Chemical Peel is a professional skin resurfacing procedure that involves the application of a controlled chemical solution to exfoliate damaged outer layers of the skin. The treatment stimulates cellular turnover, improves skin texture, and promotes healthier, smoother, and more youthful-looking skin.",
     "The depth and intensity of the peel depend on your skin condition, treatment goals, and the professional assessment of your Aesthetician.",
@@ -375,7 +378,7 @@ const microneedling = treatmentConsentForm({
   type: "microneedling",
   title: "Microneedling treatment informed consent form",
   shortTitle: "Microneedling",
-  summary: "Before a microneedling session.",
+  summary: "Fine needles that prompt the skin to make more collagen.",
   overview: [
     "Microneedling, also known as Collagen Induction Therapy (CIT), is a minimally invasive aesthetic procedure that uses sterile, single-use fine needles to create controlled microchannels in the skin. These micro-injuries stimulate the body's natural wound-healing response, encouraging the production of collagen and elastin, which are essential for healthy, firm, and youthful-looking skin.",
     "The procedure may also improve the penetration and effectiveness of professional topical serums applied during treatment. Depending on your skin concerns, multiple sessions may be recommended to achieve optimal results.",
@@ -477,7 +480,7 @@ const zenaAlgaePeel = treatmentConsentForm({
   type: "zena-algae-peel",
   title: "Zena algae peel treatment informed consent form",
   shortTitle: "Zena algae peel",
-  summary: "Before a Zena algae peel.",
+  summary: "A non-acid peel made with marine algae and botanicals.",
   overview: [
     "The Zena Algae Peel is an advanced, non-acid biological skin resurfacing treatment that stimulates the skin's natural regeneration process. Unlike traditional chemical peels, the treatment utilizes natural marine algae and botanical ingredients to activate cell renewal from within the skin.",
     "The treatment works by increasing microcirculation and stimulating collagen production, leading to controlled peeling over the following days. As the skin renews itself, healthier, smoother, brighter, and more even-toned skin is revealed.",

@@ -257,8 +257,8 @@ function Steps({
               <fieldset className="space-y-3">
                 <legend className="font-bold">When are you signing?</legend>
                 {[
-                  { value: true, title: "Now", text: "I'm at the spa and my aesthetician has explained the treatment." },
-                  { value: false, title: "At the spa", text: "I'm filling this in before my visit. Send my answers now and I'll sign in person." },
+                  { value: true, title: "Sign now", text: "I'm at the spa and my aesthetician has explained the treatment." },
+                  { value: false, title: "Sign later, at my visit", text: "I'm filling this in before my visit. Send my answers now and I'll sign in person." },
                 ].map((option) => (
                   <label
                     key={option.title}

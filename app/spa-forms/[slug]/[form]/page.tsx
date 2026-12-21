@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SpaFormFlow } from "@/components/spa-forms/spa-form-flow";
 import { SpaFormPage } from "@/components/spa-forms/spa-form-page";
-import { getSpaForm } from "@/lib/spa-forms/definitions";
+import { getSpaForm, SPA_NAME } from "@/lib/spa-forms/definitions";
 import { getPublicSpa } from "@/lib/supabase/spa-forms";
 
 type Props = { params: Promise<{ slug: string; form: string }> };
@@ -19,8 +19,8 @@ export default async function SpaFormFillPage({ params }: Props) {
   if (!form || !spa) notFound();
 
   return (
-    <SpaFormPage slug={slug} spaName={spa.name}>
-      <SpaFormFlow formType={form.type} slug={slug} spaName={spa.name} />
+    <SpaFormPage slug={slug} spaName={SPA_NAME}>
+      <SpaFormFlow formType={form.type} slug={slug} spaName={SPA_NAME} />
     </SpaFormPage>
   );
 }
