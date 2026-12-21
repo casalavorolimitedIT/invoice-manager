@@ -1,4 +1,4 @@
-# Next.js + Supabase Boilerplate
+# Next.js + Supabase Boilerplate...
 
 Production-ready starter with:
 
