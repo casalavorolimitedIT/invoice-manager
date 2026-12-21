@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnswerList } from "@/components/spa-forms/answer-list";
+import { CopyReference } from "@/components/spa-forms/copy-reference";
 import { DataRoute, DataUseButton } from "@/components/spa-forms/data-use";
 import { fieldElementId, FormFields } from "@/components/spa-forms/form-fields";
 import { Reading } from "@/components/spa-forms/reading";
@@ -380,7 +381,7 @@ function Sent({
       </p>
       <div className="mt-8 bg-muted p-5">
         <p className="text-sm">Your reference</p>
-        <p className="mt-1 text-3xl font-bold tracking-wide text-primary tabular-nums">{reference}</p>
+        <CopyReference reference={reference} />
         <p className="mt-2 text-sm text-muted-foreground">
           Keep this in case you want to see, correct, or delete what you sent. Your answers have been cleared from this page.
         </p>
